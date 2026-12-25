@@ -22,7 +22,7 @@ struct FindRokusView: View {
                 if session.isScanning {
                     VStack(alignment: .leading, spacing: 8) {
                         ProgressView(value: session.scanProgress.fraction)
-                        Text("Scanning \(session.scanProgress.completed) of \(session.scanProgress.total)")
+                        Text("Looking for Rokus on your Wi-Fi…")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
