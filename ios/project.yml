@@ -37,6 +37,7 @@ targets:
       path: RokuReady/Info.plist
       properties:
         CFBundleDisplayName: Roku Ready
+        ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         NSLocalNetworkUsageDescription: Roku Ready looks for Roku TVs on your Wi-Fi so you can set them up without the remote.
         NSAppTransportSecurity:
