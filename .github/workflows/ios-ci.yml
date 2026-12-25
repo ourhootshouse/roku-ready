@@ -12,9 +12,13 @@ on:
       - "ios/**"
       - ".github/workflows/ios-ci.yml"
 
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: macos-15
     defaults:
       run:
         working-directory: ios
