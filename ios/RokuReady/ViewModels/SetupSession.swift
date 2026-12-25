@@ -23,6 +23,10 @@ final class SetupSession {
     var sourceChannels: [RokuChannel] = []
     var lineup: [LineupItem] = []
     var isLoadingLineup = false
+    var isCopyingLineup = false
+    var matchedSourceName: String?
+    var matchedSourceAppIDs: Set<String>?
+    var copySourceCandidates: [LineupSourceCandidate] = []
 
     var relayIndex = 0
     var safariURL: URL?
@@ -32,10 +36,40 @@ final class SetupSession {
 
     private let discovery = RokuDiscoveryService()
     private let client = RokuECPClient()
-    private let store = CompletionStore.shared
+    private let store: CompletionStore
+
+    init(store: CompletionStore = .shared) {
+        self.store = store
+    }
+
+    var isMatchingLineup: Bool {
+        matchedSourceAppIDs != nil
+    }
+
+    var canCopyLineup: Bool {
+        !copySources.isEmpty
+    }
+
+    var copySources: [LineupSourceCandidate] {
+        guard let target else { return [] }
+        return LineupClone.candidates(
+            currentSerial: serialKey(for: target),
+            discovered: devices,
+            records: store.allRecords()
+        )
+    }
+
+    var visibleLineup: [LineupItem] {
+        guard let matchedSourceAppIDs else { return lineup }
+        return lineup.filter { matchedSourceAppIDs.contains($0.id) }
+    }
+
+    var missingMatchedApps: [LineupItem] {
+        visibleLineup.filter(\.missingFromTarget)
+    }
 
     var selectedItems: [LineupItem] {
-        lineup.filter(\.selected)
+        visibleLineup.filter(\.selected)
     }
 
     var currentRelayItem: LineupItem? {
@@ -45,7 +79,7 @@ final class SetupSession {
     }
 
     func record(for device: RokuDevice) -> TVSetupRecord? {
-        store.record(for: device.serialNumber)
+        store.record(for: serialKey(for: device))
     }
 
     @MainActor
@@ -94,16 +128,8 @@ final class SetupSession {
     @MainActor
     func chooseTarget(_ device: RokuDevice) async {
         target = device
-        if source?.id == device.id {
-            source = nil
-        }
+        clearLineupMatch()
         path = [.lineup]
-        await loadLineup()
-    }
-
-    @MainActor
-    func chooseSource(_ device: RokuDevice?) async {
-        source = device
         await loadLineup()
     }
 
@@ -116,24 +142,103 @@ final class SetupSession {
 
         do {
             targetChannels = try await client.fetchApps(ip: target.ip)
+            rememberInstalledApps(for: target, channels: targetChannels)
         } catch {
             targetChannels = []
             errorMessage = "Could not read apps from \(target.displayName)."
         }
 
-        if let source {
-            sourceChannels = (try? await client.fetchApps(ip: source.ip)) ?? []
-        } else {
+        if isMatchingLineup, let source {
+            await refreshMatchedSourceApps(source)
+        } else if !isMatchingLineup {
             sourceChannels = []
         }
 
         rebuildLineup()
     }
 
+    @MainActor
+    func prepareCopySources() async {
+        var updated = copySources
+        for index in updated.indices where updated[index].onWiFi {
+            let candidate = updated[index]
+            if let channels = try? await client.fetchApps(ip: candidate.ip) {
+                let ids = LineupClone.catalogAppIDs(in: channels)
+                store.rememberInstalledApps(
+                    serialNumber: candidate.serialNumber,
+                    ip: candidate.ip,
+                    displayName: candidate.displayName,
+                    installedAppIDs: ids
+                )
+                updated[index].appCount = ids.count
+            }
+        }
+        copySourceCandidates = updated
+    }
+
+    @MainActor
+    func copyLineup(from candidate: LineupSourceCandidate) async {
+        guard target != nil else { return }
+        isCopyingLineup = true
+        errorMessage = nil
+        defer { isCopyingLineup = false }
+
+        let liveChannels: [RokuChannel]?
+        if !candidate.ip.isEmpty {
+            liveChannels = try? await client.fetchApps(ip: candidate.ip)
+        } else {
+            liveChannels = nil
+        }
+
+        let cachedIDs = store.record(for: candidate.serialNumber)?.installedAppIDs ?? []
+        guard let resolved = LineupClone.resolvedAppIDs(liveChannels: liveChannels, cachedIDs: cachedIDs) else {
+            errorMessage = "Could not read apps from \(candidate.displayName)."
+            return
+        }
+
+        if let liveChannels {
+            sourceChannels = liveChannels
+            store.rememberInstalledApps(
+                serialNumber: candidate.serialNumber,
+                ip: candidate.ip,
+                displayName: candidate.displayName,
+                installedAppIDs: resolved.ids
+            )
+        } else {
+            sourceChannels = LineupClone.channels(fromCachedAppIDs: resolved.ids)
+        }
+
+        source = RokuDevice(
+            ip: candidate.ip,
+            serialNumber: candidate.serialNumber,
+            friendlyDeviceName: candidate.displayName,
+            userDeviceName: candidate.displayName,
+            modelName: ""
+        )
+        matchedSourceName = candidate.displayName
+        matchedSourceAppIDs = Set(resolved.ids)
+        rebuildLineup()
+
+        if resolved.usedCache {
+            statusMessage = "Using the last saved apps from \(candidate.displayName)."
+        } else {
+            statusMessage = nil
+        }
+    }
+
+    func clearLineupMatch() {
+        source = nil
+        sourceChannels = []
+        matchedSourceName = nil
+        matchedSourceAppIDs = nil
+        statusMessage = nil
+        rebuildLineup()
+    }
+
     func rebuildLineup() {
         let targetIDs = ActivationCatalog.installedIDs(in: targetChannels)
-        let sourceIDs = ActivationCatalog.installedIDs(in: sourceChannels)
-        let saved = target.flatMap { store.record(for: $0.serialNumber) }
+        let sourceIDs = matchedSourceAppIDs ?? ActivationCatalog.installedIDs(in: sourceChannels)
+        let saved = target.flatMap { store.record(for: serialKey(for: $0)) }
         let previouslySelected = Set(saved?.selectedAppIDs ?? [])
         let completed = Set(saved?.completedAppIDs ?? [])
 
@@ -141,10 +246,10 @@ final class SetupSession {
             let installedOnTarget = targetIDs.contains(app.id)
             let installedOnSource = sourceIDs.contains(app.id)
             let selected: Bool
-            if !previouslySelected.isEmpty {
+            if isMatchingLineup {
+                selected = installedOnSource
+            } else if !previouslySelected.isEmpty {
                 selected = previouslySelected.contains(app.id)
-            } else if source != nil {
-                selected = installedOnSource || installedOnTarget
             } else {
                 selected = installedOnTarget
             }
@@ -216,7 +321,7 @@ final class SetupSession {
     func markDone() {
         guard let target, let item = currentRelayItem else { return }
         store.mark(
-            serialNumber: target.serialNumber,
+            serialNumber: serialKey(for: target),
             ip: target.ip,
             displayName: target.displayName,
             selectedAppIDs: selectedItems.map(\.id),
@@ -232,7 +337,7 @@ final class SetupSession {
     func skip() {
         guard let target, let item = currentRelayItem else { return }
         store.mark(
-            serialNumber: target.serialNumber,
+            serialNumber: serialKey(for: target),
             ip: target.ip,
             displayName: target.displayName,
             selectedAppIDs: selectedItems.map(\.id),
@@ -272,11 +377,41 @@ final class SetupSession {
     func persistSelection() {
         guard let target else { return }
         store.mark(
-            serialNumber: target.serialNumber,
+            serialNumber: serialKey(for: target),
             ip: target.ip,
             displayName: target.displayName,
             selectedAppIDs: selectedItems.map(\.id)
         )
+    }
+
+    private func refreshMatchedSourceApps(_ source: RokuDevice) async {
+        if let channels = try? await client.fetchApps(ip: source.ip) {
+            sourceChannels = channels
+            let ids = LineupClone.catalogAppIDs(in: channels)
+            store.rememberInstalledApps(
+                serialNumber: serialKey(for: source),
+                ip: source.ip,
+                displayName: source.displayName,
+                installedAppIDs: ids
+            )
+            matchedSourceAppIDs = Set(ids)
+        } else if let cached = store.record(for: serialKey(for: source))?.installedAppIDs, !cached.isEmpty {
+            sourceChannels = LineupClone.channels(fromCachedAppIDs: cached)
+            matchedSourceAppIDs = Set(cached)
+        }
+    }
+
+    private func rememberInstalledApps(for device: RokuDevice, channels: [RokuChannel]) {
+        store.rememberInstalledApps(
+            serialNumber: serialKey(for: device),
+            ip: device.ip,
+            displayName: device.displayName,
+            installedAppIDs: LineupClone.catalogAppIDs(in: channels)
+        )
+    }
+
+    private func serialKey(for device: RokuDevice) -> String {
+        device.serialNumber.isEmpty ? device.id : device.serialNumber
     }
 
     private func advanceRelay() {

@@ -25,6 +25,10 @@
 		9194690B191AD6D4B482E5A0 /* RokuECPURLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4BB12FF46F70F7A2EA32E14 /* RokuECPURLTests.swift */; };
 		A432C196F0082ED6CEDED2E5 /* RokuDiscoveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7A796BB9A32B6E9D9405580 /* RokuDiscoveryService.swift */; };
 		A87FDE00F6136FBAE50EDC39 /* TypeOnTVDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F5F6F88699500404BF2845A /* TypeOnTVDrawer.swift */; };
+		A11CE001B22CE003D44CE006 /* LineupClone.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE001B22CE003D44CE005 /* LineupClone.swift */; };
+		B22DF002C33DF004E55DF007 /* CopyLineupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B22DF002C33DF004E55DF006 /* CopyLineupSheet.swift */; };
+		C33E0003D44E0005F66E0008 /* LineupCloneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33E0003D44E0005F66E0007 /* LineupCloneTests.swift */; };
+		D44F0004E55F0006A77F0009 /* CompletionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D44F0004E55F0006A77F0008 /* CompletionStoreTests.swift */; };
 		CA0AE58E8B2EDB787B0AEABF /* RokuECPURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97E43BD018CE2DF952B4EC15 /* RokuECPURL.swift */; };
 		D22FAE2C6A3B75837DF0C341 /* TVSetupRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B0C9C23C553C8A3BEDD7C0C /* TVSetupRecord.swift */; };
 		D34918EE9C765CA5092C46E9 /* CompletionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83AC772ACE54D581B0BEB4A8 /* CompletionStore.swift */; };
@@ -70,6 +74,10 @@
 		EDA98A73C298175D80D719B5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FAEDC517BE83019137E43D4C /* Subnet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Subnet.swift; sourceTree = "<group>"; };
 		FEDC331F2A3EF737316DEDB1 /* AppLineupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLineupView.swift; sourceTree = "<group>"; };
+		A11CE001B22CE003D44CE005 /* LineupClone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineupClone.swift; sourceTree = "<group>"; };
+		B22DF002C33DF004E55DF006 /* CopyLineupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyLineupSheet.swift; sourceTree = "<group>"; };
+		C33E0003D44E0005F66E0007 /* LineupCloneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineupCloneTests.swift; sourceTree = "<group>"; };
+		D44F0004E55F0006A77F0008 /* CompletionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -90,6 +98,8 @@
 			isa = PBXGroup;
 			children = (
 				C317FDBCA89E0EDAE86F108B /* ActivationCatalogTests.swift */,
+				D44F0004E55F0006A77F0008 /* CompletionStoreTests.swift */,
+				C33E0003D44E0005F66E0007 /* LineupCloneTests.swift */,
 				D4BB12FF46F70F7A2EA32E14 /* RokuECPURLTests.swift */,
 				116AE89FC4AEDC5E5A19B6E2 /* RokuXMLParserTests.swift */,
 				33C903BE799F152083EB5690 /* SubnetTests.swift */,
@@ -101,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				FEDC331F2A3EF737316DEDB1 /* AppLineupView.swift */,
+				B22DF002C33DF004E55DF006 /* CopyLineupSheet.swift */,
 				6D395D7BA59B7E662A45CE1F /* FindRokusView.swift */,
 				AE48BF9C9DFE9DC7DBD00DA0 /* RootView.swift */,
 				2787BB5379CAA193076FC8ED /* SafariView.swift */,
@@ -123,6 +134,7 @@
 			children = (
 				1C53545AF338EE83374106EC /* ActivationCatalog.swift */,
 				83AC772ACE54D581B0BEB4A8 /* CompletionStore.swift */,
+				A11CE001B22CE003D44CE005 /* LineupClone.swift */,
 				72B19DD13C064710CAF4A29A /* LocalNetwork.swift */,
 				A7A796BB9A32B6E9D9405580 /* RokuDiscoveryService.swift */,
 				5CBA14EF230EC8017184F102 /* RokuECPClient.swift */,
@@ -254,7 +266,9 @@
 				1F056ADE5B5C5A0C683EB0CE /* ActivationCatalog.swift in Sources */,
 				4367CD68A5B771E786259FC8 /* AppLineupView.swift in Sources */,
 				D34918EE9C765CA5092C46E9 /* CompletionStore.swift in Sources */,
+				B22DF002C33DF004E55DF007 /* CopyLineupSheet.swift in Sources */,
 				2929F8F362E950A9314C3505 /* FindRokusView.swift in Sources */,
+				A11CE001B22CE003D44CE006 /* LineupClone.swift in Sources */,
 				4EBB761A93B98EB199E7578B /* LocalNetwork.swift in Sources */,
 				37A81B575A8F55FED881FE85 /* RokuDevice.swift in Sources */,
 				A432C196F0082ED6CEDED2E5 /* RokuDiscoveryService.swift in Sources */,
@@ -277,6 +291,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				637F826E1E8C0F84BC1C3FC7 /* ActivationCatalogTests.swift in Sources */,
+				D44F0004E55F0006A77F0009 /* CompletionStoreTests.swift in Sources */,
+				C33E0003D44E0005F66E0008 /* LineupCloneTests.swift in Sources */,
 				9194690B191AD6D4B482E5A0 /* RokuECPURLTests.swift in Sources */,
 				0CB434DEB9060EF3771005A0 /* RokuXMLParserTests.swift in Sources */,
 				4AC5548C2F327A6557BA7829 /* SubnetTests.swift in Sources */,

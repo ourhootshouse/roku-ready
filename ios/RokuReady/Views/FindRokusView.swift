@@ -109,19 +109,6 @@ struct FindRokusView: View {
                 Task { await session.chooseTarget(device) }
             }
             .buttonStyle(.borderedProminent)
-
-            if session.devices.count > 1 {
-                if session.source?.id == device.id {
-                    Text("Using this TV as the app match source")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Button("Match apps from this TV") {
-                        session.source = device
-                    }
-                    .font(.subheadline)
-                }
-            }
         }
         .padding(.vertical, 6)
     }

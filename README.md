@@ -71,7 +71,7 @@ The Node test runner covers Worker routing, security headers, HTML rendering, th
 
 ## Native iOS app
 
-`ios/` is a zero-dependency SwiftUI app (iOS 17+) that finds Roku TVs on the same Wi-Fi and walks through app sign-in in three screens. It talks to Roku ECP on port `8060` and never stores streaming passwords.
+`ios/` is a zero-dependency SwiftUI app (iOS 17+) that finds Roku TVs on the same Wi-Fi and walks through app sign-in in three screens. It talks to Roku ECP on port `8060` and never stores streaming passwords. On the App Lineup screen, a quiet **Copy lineup from another TV** helper can match a second Roku’s saved or live apps when you need it.
 
 ### Run in Xcode
 
@@ -97,7 +97,7 @@ xcodebuild test \
   -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-Unit tests cover Roku XML parsing, `/24` subnet scanning, ECP URL construction, and activation-catalog matching.
+Unit tests cover Roku XML parsing, `/24` subnet scanning, ECP URL construction, activation-catalog matching, lineup copy/diff logic, and cached installed-app persistence.
 
 ### TestFlight
 

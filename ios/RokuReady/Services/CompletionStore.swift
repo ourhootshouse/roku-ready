@@ -24,6 +24,29 @@ final class CompletionStore {
         persist(records)
     }
 
+    func rememberInstalledApps(
+        serialNumber: String,
+        ip: String,
+        displayName: String,
+        installedAppIDs: [String]
+    ) {
+        var record = record(for: serialNumber) ?? TVSetupRecord(
+            serialNumber: serialNumber,
+            lastIP: ip,
+            displayName: displayName,
+            selectedAppIDs: [],
+            completedAppIDs: [],
+            skippedAppIDs: [],
+            installedAppIDs: installedAppIDs,
+            updatedAt: Date()
+        )
+        record.lastIP = ip
+        record.displayName = displayName
+        record.installedAppIDs = installedAppIDs
+        record.updatedAt = Date()
+        save(record)
+    }
+
     func mark(
         serialNumber: String,
         ip: String,
@@ -39,6 +62,7 @@ final class CompletionStore {
             selectedAppIDs: selectedAppIDs,
             completedAppIDs: [],
             skippedAppIDs: [],
+            installedAppIDs: [],
             updatedAt: Date()
         )
         record.lastIP = ip
