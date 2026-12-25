@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AppLineupView: View {
     @Bindable var session: SetupSession
+    @State private var showCopySheet = false
 
     var body: some View {
         List {
@@ -15,14 +16,19 @@ struct AppLineupView: View {
                 .listRowBackground(Color.clear)
             }
 
-            if session.devices.count > 1 {
-                Section("Match apps from") {
-                    Picker("Source Roku", selection: sourceBinding) {
-                        Text("None").tag(Optional<String>.none)
-                        ForEach(session.devices.filter { $0.id != session.target?.id }) { device in
-                            Text(device.displayName).tag(Optional(device.id))
-                        }
+            if let sourceName = session.matchedSourceName {
+                Section {
+                    Button {
+                        session.clearLineupMatch()
+                    } label: {
+                        Text(LineupClone.matchingPillTitle(sourceName: sourceName))
+                            .font(.footnote.weight(.semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(.thinMaterial, in: Capsule())
                     }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Color.clear)
                 }
             }
 
@@ -32,9 +38,41 @@ struct AppLineupView: View {
                 }
             }
 
+            if session.isMatchingLineup, !session.missingMatchedApps.isEmpty {
+                Section("Missing from this TV") {
+                    ForEach(session.missingMatchedApps) { item in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.app.name)
+                                    .font(.headline)
+                                Text("On \(session.matchedSourceName ?? "the other TV")")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Install on TV") {
+                                Task { await session.openStore(for: item) }
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                }
+            }
+
             Section("Apps") {
-                ForEach(session.lineup) { item in
+                ForEach(session.visibleLineup) { item in
                     lineupRow(item)
+                }
+            }
+
+            if session.canCopyLineup {
+                Section {
+                    Button("Copy lineup from another TV") {
+                        showCopySheet = true
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
 
@@ -51,6 +89,20 @@ struct AppLineupView: View {
         }
         .navigationTitle("App lineup")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if session.canCopyLineup {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Copy lineup from another TV") {
+                            showCopySheet = true
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("More")
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             Button(continueTitle) {
                 session.startRelay()
@@ -61,6 +113,9 @@ struct AppLineupView: View {
             .padding()
             .frame(maxWidth: .infinity)
             .background(.bar)
+        }
+        .sheet(isPresented: $showCopySheet) {
+            CopyLineupSheet(session: session)
         }
         .task {
             if session.lineup.isEmpty {
@@ -74,16 +129,6 @@ struct AppLineupView: View {
         if count == 0 { return "Pick at least one app" }
         if count == 1 { return "Sign in to 1 app" }
         return "Sign in to \(count) apps"
-    }
-
-    private var sourceBinding: Binding<String?> {
-        Binding(
-            get: { session.source?.id },
-            set: { newValue in
-                let device = session.devices.first { $0.id == newValue }
-                Task { await session.chooseSource(device) }
-            }
-        )
     }
 
     @ViewBuilder
@@ -110,7 +155,7 @@ struct AppLineupView: View {
 
             HStack {
                 if item.missingFromTarget {
-                    Button("Add from Roku Store") {
+                    Button("Install on TV") {
                         Task { await session.openStore(for: item) }
                     }
                     .font(.subheadline)
@@ -133,8 +178,8 @@ struct AppLineupView: View {
         if item.installedOnTarget {
             return "Already on this TV"
         }
-        if item.onSourceOnly, let source = session.source {
-            return "On \(source.displayName), missing here"
+        if item.onSourceOnly, let sourceName = session.matchedSourceName {
+            return "On \(sourceName), missing here"
         }
         return "Not installed on this TV"
     }
