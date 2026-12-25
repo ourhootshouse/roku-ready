@@ -68,3 +68,42 @@ npm test
 ```
 
 The Node test runner covers Worker routing, security headers, HTML rendering, the activation URL catalog, and guest link encoding/decoding.
+
+## Native iOS app
+
+`ios/` is a zero-dependency SwiftUI app (iOS 17+) that finds Roku TVs on the same Wi-Fi and walks through app sign-in in three screens. It talks to Roku ECP on port `8060` and never stores streaming passwords.
+
+### Run in Xcode
+
+1. Open `ios/RokuReady.xcodeproj`.
+2. Choose an iPhone simulator or a plugged-in iPhone.
+3. Run the **RokuReady** scheme.
+
+On a physical iPhone, allow **Local Network** when iOS asks. The phone and Roku must share the same Wi-Fi. If a TV does not appear, use **Enter TV IP manually**.
+
+To regenerate the Xcode project after editing `ios/project.yml`:
+
+```bash
+cd ios
+xcodegen generate
+```
+
+### Test the iOS app
+
+```bash
+xcodebuild test \
+  -project ios/RokuReady.xcodeproj \
+  -scheme RokuReady \
+  -destination 'platform=iOS Simulator,name=iPhone 16'
+```
+
+Unit tests cover Roku XML parsing, `/24` subnet scanning, ECP URL construction, and activation-catalog matching.
+
+### TestFlight
+
+1. In Xcode, set your Team on the **RokuReady** target (`com.ourhootshouse.rokuready`).
+2. Product → Archive.
+3. Distribute App → App Store Connect → Upload.
+4. In App Store Connect, add the build to TestFlight and invite testers.
+
+The app uses `NSLocalNetworkUsageDescription` and `NSAllowsLocalNetworking` so it can reach Roku TVs over HTTP on the local Wi-Fi. It does not use Apple’s multicast networking entitlement.

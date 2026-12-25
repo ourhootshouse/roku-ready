@@ -1,0 +1,50 @@
+name: iOS CI
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-ci.yml"
+
+jobs:
+  test:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Pick iPhone simulator
+        id: simulator
+        run: |
+          UDID=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ && ($0 ~ /Shutdown/ || $0 ~ /Booted/) { print $2; exit }')
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found" >&2
+            exit 1
+          fi
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        run: |
+          xcodebuild test \
+            -project RokuReady.xcodeproj \
+            -scheme RokuReady \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -only-testing:RokuReadyTests \
+            CODE_SIGNING_ALLOWED=NO

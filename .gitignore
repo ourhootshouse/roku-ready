@@ -5,3 +5,12 @@ node_modules/
 dist/
 coverage/
 *.log
+xcuserdata/
+DerivedData/
+*.xcuserstate
+ios/build/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
