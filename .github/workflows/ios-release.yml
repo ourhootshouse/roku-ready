@@ -11,12 +11,19 @@
 name: iOS release
 
 on:
+  push:
+    branches: [main]
+    paths: ['ios/**']
   workflow_dispatch:
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: true
 
 jobs:
   ios:
     name: TestFlight
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
